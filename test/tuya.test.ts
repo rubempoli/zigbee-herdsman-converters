@@ -229,16 +229,10 @@ describe("lib/tuya", () => {
                 ...meta,
                 message: data.from,
             });
-            // Should disable manual mode
+            // Should not touch manual mode, only send the auto settings
+            expect(device.endpoints[0].command).toHaveBeenCalledTimes(1);
             expect(device.endpoints[0].command).toHaveBeenNthCalledWith(
                 1,
-                "manuSpecificTuya",
-                "sendData",
-                {seq: 1, dpValues: [{data: Buffer.from([0]), datatype: 4, dp: 101}]},
-                {disableDefaultResponse: true},
-            );
-            expect(device.endpoints[0].command).toHaveBeenNthCalledWith(
-                2,
                 "manuSpecificTuya",
                 "sendData",
                 {seq: 1, dpValues: [data.to]},
@@ -252,7 +246,15 @@ describe("lib/tuya", () => {
             // biome-ignore lint/suspicious/noExplicitAny: generic
             const msg = {data: {dpValues: [data.to]}} as Fz.Message<any, any, any>;
             const result = await fromZigbee[0].convert(definition, msg, null, null, null);
-            expect(result).toStrictEqual(data.from);
+            const c = data.from.auto_settings;
+            expect(result).toStrictEqual({
+                auto_mode: c.enabled,
+                temperature_threshold_high: c.temp_greater_value,
+                temperature_threshold_high_action: c.temp_greater_then,
+                temperature_threshold_low: c.temp_lower_value,
+                temperature_threshold_low_action: c.temp_lower_then,
+                ...data.from,
+            });
         });
     });
 
